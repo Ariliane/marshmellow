@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marshmellow</title>
+<style>
+  :root{
+    --cream:#fff7ec; --ink:#4a2c18; --muted:#8a6a52; --brown:#a8622c; --pink:#f2a7b8; --pinkdeep:#d9708e;
+    --card:rgba(255,248,238,.92); --line:#e6cdb2; --mint:#9fcfa8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#9cc77a;color:var(--ink);overflow:hidden;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif}
+  #scene{display:block;width:100vw;height:100vh;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
+
+  /* ---- sky by time of day ---- */
+  .sky-day{display:inline} .sky-eve,.sky-night{display:none}
+  body.eve .sky-day{display:none} body.eve .sky-eve{display:inline}
+  body.night .sky-day{display:none} body.night .sky-night{display:inline}
+  #stars,#moon{opacity:0;transition:opacity 1.5s} body.night #stars, body.night #moon{opacity:1}
+  #sun{transition:opacity 1.5s} body.night #sun{opacity:0}
+  #dusk{opacity:0;transition:opacity 1.5s} body.eve #dusk{opacity:.12} body.night #dusk{opacity:.3}
+  .cloud{animation:drift 90s linear infinite}
+  .cloud.c2{animation-duration:130s;animation-delay:-60s}
+  @keyframes drift{from{transform:translateX(-260px)}to{transform:translateX(1260px)}}
+  .twinkle{animation:tw 3.2s ease-in-out infinite} .twinkle:nth-child(3n){animation-delay:-1.1s} .twinkle:nth-child(3n+1){animation-delay:-2.2s}
+  @keyframes tw{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ---- Marshmellow ---- */
+  #mm{transition:transform 1.6s cubic-bezier(.45,.05,.3,1)}
+  #mmFig{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 4.2s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.008,1.018)}}
+  .ear{transform-box:fill-box;transform-origin:50% 90%}
+  #mm.wiggle .ear.l{animation:earL .7s ease-in-out}
+  #mm.wiggle .ear.r{animation:earR .7s ease-in-out}
+  #mm.twitch .ear.r{animation:earR .45s ease-in-out}
+  @keyframes earL{0%,100%{transform:rotate(0)}25%{transform:rotate(-16deg)}55%{transform:rotate(8deg)}80%{transform:rotate(-6deg)}}
+  @keyframes earR{0%,100%{transform:rotate(0)}25%{transform:rotate(16deg)}55%{transform:rotate(-8deg)}80%{transform:rotate(6deg)}}
+  #muzzle{transform-box:fill-box;transform-origin:50% 20%}
+  #mm.chew #muzzle{animation:chew .32s ease-in-out infinite}
+  @keyframes chew{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(2.5px) scale(1.015,.985)}}
+  #tongue{transform-box:fill-box;transform-origin:50% 0}
+  #mm.blep #tongue{animation:blep .9s ease-in-out}
+  @keyframes blep{0%,100%{transform:scaleY(1)}40%{transform:scaleY(1.45)}}
+  #mm.snuggle #mmFig{animation:snug .6s ease-in-out}
+  @keyframes snug{0%,100%{transform:scale(1,1)}40%{transform:scale(1.03,.965)}}
+  #bow{transform-box:fill-box;transform-origin:50% 50%}
+  #mm.wiggle #bow{animation:bowf .8s ease-in-out}
+  @keyframes bowf{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg) scale(1.06)}65%{transform:rotate(7deg)}}
+  .hit{cursor:grab} .hit:active{cursor:grabbing}
+  #mmHit:focus{outline:none}
+  #mmHit:focus-visible + #mmFocus{opacity:1}
+  #mmFocus{opacity:0;fill:none;stroke:#d9708e;stroke-width:3;stroke-dasharray:6 6}
+
+  .zzz{font-family:Georgia,serif;font-style:italic;fill:#fff7ec;opacity:0}
+  body.sleepy .zzz{animation:zz 4.5s ease-in-out infinite}
+  body.sleepy .zzz.z2{animation-delay:1.5s} body.sleepy .zzz.z3{animation-delay:3s}
+  @keyframes zz{0%{opacity:0;transform:translate(0,0)}20%{opacity:.95}100%{opacity:0;transform:translate(26px,-60px)}}
+
+  /* ---- pond ---- */
+  .steam{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;opacity:0;animation:steam 6s ease-in-out infinite}
+  .steam.s2{animation-delay:2s} .steam.s3{animation-delay:4s}
+  @keyframes steam{0%{opacity:0;transform:translateY(10px)}30%{opacity:.45}100%{opacity:0;transform:translateY(-55px)}}
+  .bob{animation:bob 3.4s ease-in-out infinite} .bob.b2{animation-delay:-1.3s} .bob.b3{animation-delay:-2.4s}
+  @keyframes bob{0%,100%{transform:translate(0,0)}50%{transform:translate(4px,-3px)}}
+  #ripple,#waterline{opacity:0;transition:opacity 1s} body.bathing #ripple{opacity:1} body.bathing #waterline{opacity:.75}
+  #ripple ellipse{transform-box:fill-box;transform-origin:50% 50%;animation:rip 3s ease-out infinite}
+  #ripple ellipse:nth-child(2){animation-delay:1.5s}
+  @keyframes rip{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+  #shadow{transition:opacity .8s} body.bathing #shadow{opacity:0}
+
+  /* ---- poops, food, sparkles ---- */
+  .poop{cursor:pointer}
+  .poop .pile{transform-box:fill-box;transform-origin:50% 100%;animation:plop .5s ease-out}
+  @keyframes plop{0%{transform:scale(.2,.2)}60%{transform:scale(1.15,.9)}100%{transform:scale(1,1)}}
+  .poop:hover .pile,.poop:focus-visible .pile{filter:drop-shadow(0 0 4px #fff)}
+  .poop:focus{outline:none}
+  .poop.gone{pointer-events:none}
+  .poop.gone .pile{animation:scoop .55s ease-in forwards}
+  @keyframes scoop{to{transform:translateY(-40px) scale(.2);opacity:0}}
+  .food{transform-box:fill-box;transform-origin:50% 50%}
+  .food.in{animation:foodin .45s ease-out}
+  @keyframes foodin{from{transform:translateY(-90px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+  .fx{pointer-events:none}
+  .float-up{animation:up 1.5s ease-out forwards}
+  @keyframes up{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1;transform:translate(0,-8px) scale(1)}100%{opacity:0;transform:translate(var(--dx,0px),-80px) scale(1)}}
+  .spark{animation:spk .9s ease-out forwards}
+  @keyframes spk{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(70deg)}}
+
+  @media (prefers-reduced-motion: reduce){
+    .cloud,.twinkle,#mmFig,.steam,.bob,#ripple ellipse,body.sleepy .zzz{animation:none}
+    #mm{transition:none}
+    body.sleepy .zzz{opacity:.8}
+  }
+
+  /* ---- HUD ---- */
+  #card{position:fixed;left:12px;top:12px;background:var(--card);border:2px solid var(--line);border-radius:18px;
+    padding:10px 14px 12px;min-width:230px;max-width:300px;box-shadow:0 6px 20px rgba(90,50,20,.12)}
+  #card h1{margin:0;font-size:22px;letter-spacing:.3px;color:#7a4020;font-weight:bold}
+  #card h1 small{display:block;font-size:12px;font-weight:normal;color:var(--muted);letter-spacing:.4px;margin-top:1px}
+  #mood{margin:6px 0 8px;font-size:14px;line-height:1.35;min-height:2.7em}
+  .meter{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin:4px 0}
+  .bar{height:10px;border-radius:6px;background:#f0e2d2;overflow:hidden;border:1px solid #e6d3bd}
+  .bar i{display:block;height:100%;border-radius:6px;transition:width .6s}
+  #mTummy i{background:linear-gradient(90deg,#f2c06b,#e99a4a)}
+  #mCuddle i{background:linear-gradient(90deg,#f6b8c6,#e2809b)}
+  #mTidy i{background:linear-gradient(90deg,#b9e0b3,#7fc08a)}
+
+  #toolbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+    max-width:calc(100vw - 24px)}
+  .btn{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;
+    padding:8px 14px;cursor:pointer;box-shadow:0 3px 10px rgba(90,50,20,.12);display:inline-flex;align-items:center;gap:6px}
+  .btn:hover,.btn:focus-visible{border-color:var(--pinkdeep);outline:none;background:#fff}
+  .btn.primary{background:#fde4ea;border-color:#eab0bf}
+  .btn.small{font-size:13px;padding:5px 10px;border-radius:10px}
+  .btn[aria-pressed="true"]{background:#fde4ea;border-color:var(--pinkdeep)}
+  .btn svg{flex:none}
+  #side{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+
+  #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;border-radius:14px;max-width:min(90vw,520px);
+    background:rgba(255,248,238,.96);border:2px solid var(--line);font-size:15px;opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;
+    box-shadow:0 6px 20px rgba(90,50,20,.15)}
+  #toast.on{opacity:1}
+  #hint{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);font-size:13px;color:#fff;background:rgba(74,44,24,.55);
+    padding:4px 12px;border-radius:12px;pointer-events:none;transition:opacity 1s;white-space:nowrap}
+  #hint.off{opacity:0}
+
+  #veil{position:fixed;inset:0;background:rgba(60,35,20,.35);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+  #veil.on{display:flex}
+  .panel{position:relative;max-width:560px;width:100%;max-height:88vh;overflow:auto;background:var(--cream);border:2px solid var(--line);
+    border-radius:20px;padding:20px 22px;box-shadow:0 12px 40px rgba(60,35,20,.3)}
+  .panel h2{margin:0 0 10px;font-size:21px;color:#7a4020}
+  .panel h3{margin:14px 0 6px;font-size:15px;color:var(--muted);font-weight:normal;letter-spacing:.4px}
+  .panel p{line-height:1.5;margin:8px 0}
+  .x{position:absolute;right:12px;top:8px;background:none;border:none;color:var(--muted);font-size:26px;cursor:pointer;line-height:1}
+  .x:hover{color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .pick{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 4px 6px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+  .pick:hover,.pick:focus-visible{border-color:var(--pinkdeep);outline:none}
+  .pick[aria-pressed="true"]{border-color:var(--pinkdeep);background:#fde4ea}
+  .pick .tag{position:absolute;top:-8px;right:-4px;background:#f2a7b8;color:#5a1f30;font-size:10.5px;padding:1px 6px;border-radius:8px}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px}
+  .sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+  .sw:hover,.sw:focus-visible{box-shadow:0 0 0 2px var(--pinkdeep);outline:none}
+  .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--pinkdeep)}
+  .sw.none{background:#fff;position:relative}
+  .sw.none::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;margin-top:-1px;background:#c9a98e;transform:rotate(-45deg)}
+  .swl{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:1.2em}
+  .stats{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:15px;margin:6px 0}
+  .stats b{font-weight:normal;color:var(--muted)}
+  .muted{color:var(--muted);font-size:14px}
+  .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  @media (max-width:640px){
+    #card{min-width:0;max-width:210px;padding:8px 10px} #card h1{font-size:18px} #mood{font-size:13px}
+    .btn{font-size:13.5px;padding:7px 10px} #hint{bottom:110px}
+  }
+</style>
+</head>
+<body>
+
+<svg id="scene" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Marshmellow the capybara in his meadow">
+  <defs>
+    <linearGradient id="gSkyDay" gradientUnits="userSpaceOnUse" x1="0" y1="-100" x2="0" y2="340"><stop offset="0" stop-color="#a9d8ec"/><stop offset="1" stop-color="#f4efdc"/></linearGradient>
+    <linearGradient id="gSkyEve" gradientUnits="userSpaceOnUse" x1="0" y1="-100" x2="0" y2="340"><stop offset="0" stop-color="#7f8fc4"/><stop offset=".6" stop-color="#f1b3a4"/><stop offset="1" stop-color="#fbd9a7"/></linearGradient>
+    <linearGradient id="gSkyNight" gradientUnits="userSpaceOnUse" x1="0" y1="-100" x2="0" y2="340"><stop offset="0" stop-color="#141a38"/><stop offset="1" stop-color="#3d4475"/></linearGradient>
+    <linearGradient id="gGround" gradientUnits="userSpaceOnUse" x1="0" y1="320" x2="0" y2="700"><stop offset="0" stop-color="#a9cf83"/><stop offset="1" stop-color="#86b867"/></linearGradient>
+    <linearGradient id="gHill" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="400"><stop offset="0" stop-color="#bcd99a"/><stop offset="1" stop-color="#a2c884"/></linearGradient>
+    <radialGradient id="gWater" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#bfeaf0"/><stop offset=".7" stop-color="#8fd0dc"/><stop offset="1" stop-color="#6fb8c8"/></radialGradient>
+    <radialGradient id="gBody" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#bd7838"/><stop offset=".65" stop-color="#a5612a"/><stop offset="1" stop-color="#8a4c1f"/></radialGradient>
+    <radialGradient id="gHead" cx=".45" cy=".28" r=".85"><stop offset="0" stop-color="#c47f3d"/><stop offset=".7" stop-color="#ab662d"/><stop offset="1" stop-color="#955422"/></radialGradient>
+    <radialGradient id="gMuzzle" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#f3c08a"/><stop offset="1" stop-color="#e3a265"/></radialGradient>
+    <radialGradient id="gPaw" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#f0a85a"/><stop offset="1" stop-color="#d98636"/></radialGradient>
+    <radialGradient id="gYuzu" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f2b92c"/></radialGradient>
+    <clipPath id="clipBath" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="1000" height="486"/></clipPath>
+    <symbol id="heart" viewBox="-12 -12 24 24"><path d="M0 9 C-3 6 -11 1 -11 -4 C-11 -8 -7 -10 -4 -9 C-2 -8.5 -0.8 -7 0 -5.5 C0.8 -7 2 -8.5 4 -9 C7 -10 11 -8 11 -4 C11 1 3 6 0 9Z"/></symbol>
+    <symbol id="sparkle" viewBox="-12 -12 24 24"><path d="M0 -11 L2.4 -2.4 L11 0 L2.4 2.4 L0 11 L-2.4 2.4 L-11 0 L-2.4 -2.4Z"/></symbol>
+  </defs>
+
+  <!-- sky -->
+  <rect class="sky-day" x="-1500" y="-800" width="4000" height="1400" fill="url(#gSkyDay)"/>
+  <rect class="sky-eve" x="-1500" y="-800" width="4000" height="1400" fill="url(#gSkyEve)"/>
+  <rect class="sky-night" x="-1500" y="-800" width="4000" height="1400" fill="url(#gSkyNight)"/>
+  <circle id="sun" cx="860" cy="88" r="40" fill="#fff2b8" opacity=".9"/>
+  <g id="moon"><circle cx="860" cy="88" r="32" fill="#fbf3d6"/><circle cx="874" cy="80" r="28" fill="#2a3160" opacity=".0"/>
+    <circle cx="848" cy="80" r="5" fill="#ece0b8"/><circle cx="868" cy="100" r="7" fill="#ece0b8"/></g>
+  <g id="stars" fill="#fff8dc"></g>
+  <g fill="#fff" opacity=".85">
+    <g class="cloud"><ellipse cx="120" cy="90" rx="58" ry="20"/><ellipse cx="150" cy="76" rx="36" ry="22"/><ellipse cx="100" cy="80" rx="28" ry="17"/></g>
+    <g class="cloud c2"><ellipse cx="80" cy="150" rx="44" ry="15"/><ellipse cx="104" cy="139" rx="27" ry="17"/></g>
+  </g>
+
+  <!-- hills and meadow -->
+  <path d="M-1500 290 L-300 280 C-150 270 -80 310 0 300 C120 250 240 262 360 290 C470 316 560 250 700 262 C820 272 900 250 1000 268 C1100 280 1200 250 1300 262 L2500 270 L2500 1400 L-1500 1400Z" fill="url(#gHill)"/>
+  <path d="M-1500 326 L-200 326 C-100 334 -40 336 0 330 C200 310 380 334 560 322 C740 310 880 330 1000 318 C1100 312 1200 324 1300 326 L2500 326 L2500 1400 L-1500 1400Z" fill="url(#gGround)"/>
+  <g fill="#7fae5f" opacity=".7">
+    <path d="M70 360 l4 -16 l3 16z M82 362 l-3 -12 l7 12z M560 350 l4 -14 l3 14z M572 352 l-2 -10 l6 10z M300 610 l5 -18 l4 18z M314 612 l-3 -14 l7 14z M920 620 l4 -16 l4 16z"/>
+  </g>
+  <g id="flowers">
+    <g transform="translate(120,420)"><circle r="5" fill="#fff"/><circle cx="7" r="5" fill="#fff"/><circle cx="3.5" cy="-6" r="5" fill="#fff"/><circle cx="3.5" cy="6" r="5" fill="#fff"/><circle cx="-3.5" cy="-3" r="5" fill="#fff" opacity="0"/><circle cx="3.5" r="3.5" fill="#f4c94c"/></g>
+    <g transform="translate(640,380)"><circle r="4" fill="#f6b6c6"/><circle cx="6" r="4" fill="#f6b6c6"/><circle cx="3" cy="-5" r="4" fill="#f6b6c6"/><circle cx="3" cy="5" r="4" fill="#f6b6c6"/><circle cx="3" r="3" fill="#fff3b0"/></g>
+    <g transform="translate(240,370)"><circle r="3.5" fill="#cdb8f0"/><circle cx="5" r="3.5" fill="#cdb8f0"/><circle cx="2.5" cy="-4.5" r="3.5" fill="#cdb8f0"/><circle cx="2.5" cy="4.5" r="3.5" fill="#cdb8f0"/><circle cx="2.5" r="2.5" fill="#fff3b0"/></g>
+  </g>
+
+  <!-- grass basket (feeding spot) -->
+  <g id="basket" transform="translate(110,520)">
+    <ellipse cx="0" cy="34" rx="56" ry="10" fill="#000" opacity=".12"/>
+    <g fill="#7fb35a"><path d="M-36 0 l-6 -30 l12 26z M-20 -2 l-2 -36 l8 34z M-4 -2 l4 -40 l4 38z M12 -2 l8 -34 l2 34z M28 0 l12 -28 l-4 30z"/></g>
+    <path d="M-50 -2 L50 -2 L42 34 L-42 34Z" fill="#d6a66b"/>
+    <path d="M-50 -2 L50 -2" stroke="#b98549" stroke-width="6" stroke-linecap="round"/>
+    <g stroke="#bf8d52" stroke-width="2.5" opacity=".8"><path d="M-46 10 H46 M-44 21 H44"/><path d="M-30 -2 V34 M-10 -2 V34 M10 -2 V34 M30 -2 V34"/></g>
+  </g>
+
+  <!-- hot spring, back half -->
+  <g id="poolBack">
+    <ellipse cx="820" cy="486" rx="168" ry="58" fill="#9a8f84"/>
+    <ellipse cx="820" cy="480" rx="150" ry="46" fill="url(#gWater)"/>
+    <g fill="#b3a89c" stroke="#8a7f74" stroke-width="2">
+      <ellipse cx="672" cy="462" rx="24" ry="15"/><ellipse cx="712" cy="440" rx="26" ry="14"/><ellipse cx="764" cy="430" rx="28" ry="13"/>
+      <ellipse cx="820" cy="427" rx="30" ry="13"/><ellipse cx="876" cy="430" rx="28" ry="13"/><ellipse cx="928" cy="440" rx="26" ry="14"/><ellipse cx="968" cy="462" rx="24" ry="15"/>
+    </g>
+    <path d="M700 478 q40 -10 80 0 M840 488 q40 -10 80 0" stroke="#e8fbff" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>
+  </g>
+  <g id="yuzus">
+    <g class="bob"><circle cx="730" cy="486" r="13" fill="url(#gYuzu)"/><circle cx="726" cy="481" r="3" fill="#fff6c0" opacity=".8"/></g>
+    <g class="bob b2"><circle cx="905" cy="478" r="12" fill="url(#gYuzu)"/><circle cx="901" cy="473" r="3" fill="#fff6c0" opacity=".8"/></g>
+    <g class="bob b3"><circle cx="860" cy="503" r="11" fill="url(#gYuzu)"/><circle cx="856" cy="499" r="2.6" fill="#fff6c0" opacity=".8"/></g>
+  </g>
+
+  <!-- poops live here -->
+  <g id="poops"></g>
+
+  <!-- Marshmellow -->
+  <g id="mmWrap">
+    <g id="ripple"><ellipse cx="0" cy="0" rx="120" ry="22" fill="none" stroke="#e8fbff" stroke-width="3"/><ellipse cx="0" cy="0" rx="120" ry="22" fill="none" stroke="#e8fbff" stroke-width="3"/></g>
+    <g id="mm">
+      <g id="mmFlip">
+        <ellipse id="shadow" cx="70" cy="132" rx="215" ry="20" fill="#3b5a2a" opacity=".2"/>
+        <g id="mmFig">
+          <!-- body -->
+          <path d="M-10 -40 C40 -82 170 -88 238 -50 C292 -20 300 60 262 98 C230 128 60 132 10 110 C-30 92 -50 0 -10 -40Z" fill="url(#gBody)"/>
+          <path d="M60 -66 C120 -84 200 -76 240 -46" stroke="#c98a4b" stroke-width="10" fill="none" stroke-linecap="round" opacity=".35"/>
+          <!-- little loop on his back, like the real one -->
+          <path d="M150 -78 C140 -112 186 -118 182 -80" stroke="#8f4f1f" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <path d="M150 -78 C140 -112 186 -118 182 -80" stroke="#b16d33" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <!-- back feet -->
+          <ellipse cx="236" cy="112" rx="34" ry="17" fill="url(#gPaw)"/>
+          <ellipse cx="150" cy="120" rx="32" ry="16" fill="url(#gPaw)"/>
+          <path d="M226 120 v6 M238 121 v6 M250 119 v6 M140 128 v5 M152 129 v5 M164 127 v5" stroke="#c0742c" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+          <!-- ribbon band round his neck -->
+          <g id="ribbonBand"><path d="M92 -74 C106 -52 106 -22 98 2" stroke="var(--rib)" stroke-width="13" fill="none" stroke-linecap="round"/>
+            <path d="M92 -74 C106 -52 106 -22 98 2" stroke="var(--ribEdge)" stroke-width="1.5" fill="none" opacity=".6" transform="translate(5,0)"/></g>
+          <!-- front paws -->
+          <!-- chest under his chin, so the front legs come from his body -->
+          <path d="M-74 60 C-80 96 -62 122 -10 124 C40 126 96 120 110 96 C118 70 100 50 60 50Z" fill="url(#gBody)"/>
+          <path d="M-62 104 C-64 118 -56 126 -46 126 L-30 126 C-30 116 -34 106 -40 100Z M36 102 C34 114 38 124 48 126 L62 126 C64 116 60 106 54 100Z" fill="#9a5726"/>
+          <ellipse cx="-46" cy="128" rx="27" ry="13" fill="url(#gPaw)"/>
+          <ellipse cx="52" cy="128" rx="27" ry="13" fill="url(#gPaw)"/>
+          <path d="M-56 135 v4 M-46 136 v4 M-36 135 v4 M42 135 v4 M52 136 v4 M62 135 v4" stroke="#c0742c" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+          <!-- ears -->
+          <g class="ear l"><ellipse cx="-74" cy="-76" rx="18" ry="15" fill="#a2602b" transform="rotate(-28 -74 -76)"/><ellipse cx="-74" cy="-76" rx="10" ry="7.5" fill="#e9a25c" transform="rotate(-28 -74 -76)"/></g>
+          <g class="ear r"><ellipse cx="74" cy="-76" rx="18" ry="15" fill="#a2602b" transform="rotate(28 74 -76)"/><ellipse cx="74" cy="-76" rx="10" ry="7.5" fill="#e9a25c" transform="rotate(28 74 -76)"/></g>
+          <!-- head -->
+          <path d="M-96 -18 C-98 -78 -58 -94 0 -94 C58 -94 98 -78 96 -18 C94 44 78 92 0 94 C-78 92 -94 44 -96 -18Z" fill="url(#gHead)"/>
+          <path d="M-40 -84 C-10 -92 30 -90 52 -80" stroke="#d1914f" stroke-width="8" fill="none" stroke-linecap="round" opacity=".35"/>
+          <!-- sleepy closed eyes -->
+          <path d="M-64 -14 Q-47 -32 -30 -15" stroke="#1f2434" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+          <path d="M30 -15 Q47 -32 64 -14" stroke="#1f2434" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="-66" cy="24" rx="14" ry="8" fill="#f08aa0" opacity=".22"/>
+          <ellipse cx="66" cy="24" rx="14" ry="8" fill="#f08aa0" opacity=".22"/>
+          <!-- muzzle with heart nose and tongue -->
+          <g id="muzzle">
+            <path d="M-62 34 C-62 2 -36 -6 0 -6 C36 -6 62 2 62 34 C62 72 36 90 0 90 C-36 90 -62 72 -62 34Z" fill="url(#gMuzzle)"/>
+            <path d="M0 21 C-5 17 -18 9 -18 0 C-18 -7 -10 -10 -5 -8 C-2.5 -7 -1 -5 0 -3 C1 -5 2.5 -7 5 -8 C10 -10 18 -7 18 0 C18 9 5 17 0 21Z" fill="#2a1712"/>
+            <ellipse cx="-7" cy="-3" rx="3" ry="2" fill="#6b4a40" opacity=".7"/>
+            <path d="M0 21 L0 38" stroke="#2a1712" stroke-width="3" stroke-linecap="round"/>
+            <path id="tongue" d="M-7 42 C-8 53 -4 58 0 58 C4 58 8 53 7 42Z" fill="#ef8597"/>
+            <path d="M0 45 L0 53" stroke="#d1637a" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M-17 37 Q-8 48 0 38 Q8 48 17 37" stroke="#2a1712" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- head accessory goes here -->
+          <g id="hatSlot"></g>
+          <!-- the bow, tied behind his right ear like the real one -->
+          <g id="bow">
+            <path d="M104 -64 C86 -96 56 -88 64 -66 C68 -54 92 -58 104 -64Z" fill="var(--rib)" stroke="var(--ribEdge)" stroke-width="2"/>
+            <path d="M104 -64 C122 -96 152 -88 144 -66 C140 -54 116 -58 104 -64Z" fill="var(--rib)" stroke="var(--ribEdge)" stroke-width="2"/>
+            <path d="M100 -60 L88 -26 L97 -31 L101 -22 L106 -58Z" fill="var(--rib)" stroke="var(--ribEdge)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M108 -60 L126 -28 L117 -31 L114 -21 L102 -58Z" fill="var(--rib)" stroke="var(--ribEdge)" stroke-width="2" stroke-linejoin="round"/>
+            <ellipse cx="104" cy="-63" rx="9" ry="8" fill="var(--rib)" stroke="var(--ribEdge)" stroke-width="2"/>
+            <path d="M76 -78 q8 4 14 10 M132 -78 q-8 4 -14 10" stroke="#fff" stroke-width="2.5" fill="none" opacity=".45" stroke-linecap="round"/>
+          </g>
+          <text class="zzz z1" x="80" y="-110" font-size="26">z</text>
+          <text class="zzz z2" x="96" y="-124" font-size="20">z</text>
+          <text class="zzz z3" x="70" y="-130" font-size="16">z</text>
+        </g>
+        <!-- what you click to pet him -->
+        <path id="mmHit" class="hit" tabindex="0" role="button" aria-label="Pet Marshmellow"
+          d="M-110 -110 L160 -120 L300 -60 L310 130 L-100 142Z" fill="#000" fill-opacity="0"/>
+        <path id="mmFocus" d="M-110 -110 L160 -120 L300 -60 L310 130 L-100 142Z" pointer-events="none"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- hot spring, front edge (in front of him when he bathes) -->
+  <g id="poolFront" fill="#b3a89c" stroke="#8a7f74" stroke-width="2">
+    <ellipse id="waterline" cx="822" cy="487" rx="138" ry="7" fill="#c6eef4" stroke="none" opacity="0"/>
+    <ellipse cx="672" cy="500" rx="26" ry="16"/><ellipse cx="720" cy="522" rx="30" ry="16"/><ellipse cx="776" cy="534" rx="32" ry="15"/>
+    <ellipse cx="836" cy="537" rx="32" ry="15"/><ellipse cx="894" cy="531" rx="30" ry="15"/><ellipse cx="944" cy="516" rx="28" ry="16"/><ellipse cx="978" cy="492" rx="22" ry="15"/>
+  </g>
+  <g transform="translate(0,0)">
+    <path class="steam" d="M760 450 q-12 -18 0 -34 q12 -16 0 -34"/>
+    <path class="steam s2" d="M840 446 q-12 -18 0 -34 q12 -16 0 -34"/>
+    <path class="steam s3" d="M910 452 q-12 -18 0 -34 q12 -16 0 -34"/>
+  </g>
+
+  <g id="foodLayer"></g>
+  <g id="fx" class="fx"></g>
+  <rect id="dusk" x="-1500" y="-800" width="4000" height="2400" fill="#1a2050" pointer-events="none"/>
+</svg>
+
+<div id="card" aria-live="polite">
+  <h1>Marshmellow<small>Claude's capybara</small></h1>
+  <div id="mood">Calm and content.</div>
+  <div class="meter"><span>Tummy</span><div class="bar" id="mTummy"><i></i></div></div>
+  <div class="meter"><span>Cuddles</span><div class="bar" id="mCuddle"><i></i></div></div>
+  <div class="meter"><span>Tidy spot</span><div class="bar" id="mTidy"><i></i></div></div>
+</div>
+
+<div id="side">
+  <button class="btn small" id="btn-days" type="button">Our days</button>
+  <button class="btn small" id="btn-help" type="button">How it works</button>
+  <button class="btn small" id="btn-export" type="button">Save to file</button>
+  <button class="btn small" id="btn-import" type="button">Load from file</button>
+  <input type="file" id="import-file" accept=".json,application/json,text/plain" hidden>
+</div>
+
+<div id="toolbar">
+  <button class="btn primary" id="btn-feed" type="button">Feed</button>
+  <button class="btn" id="btn-tidy" type="button">Tidy up</button>
+  <button class="btn" id="btn-bath" type="button" aria-pressed="false">Warm bath</button>
+  <button class="btn" id="btn-dress" type="button">Dress up</button>
+</div>
+
+<div id="hint">Click or stroke him to pet him</div>
+<div id="toast" role="status"></div>
+<div id="veil"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Marshmellow, a gentle virtual capybara.
+   Nothing bad ever happens to him. He only gets peckish, wants
+   a pat now and then, and leaves the odd little poop to scoop.
+   ============================================================ */
+const STORE_KEY = "marshmellow.v1";
+const NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+function el(tag, attrs, text){ const e = document.createElement(tag); for(const k in (attrs||{})) e.setAttribute(k, attrs[k]); if(text != null) e.textContent = text; return e; }
+function sv(tag, attrs){ const e = document.createElementNS(NS, tag); for(const k in (attrs||{})) e.setAttribute(k, attrs[k]); return e; }
+const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const MIN = 60 * 1000, HOUR = 60 * MIN;
+
+/* ---------------- things he can wear ---------------- */
+const RIBBONS = [
+  { key: "pink",     name: "Pink, at last",  c: "#f4a9bb", e: "#d9708e" },
+  { key: "rose",     name: "Rose pink",      c: "#e8668f", e: "#b8406a" },
+  { key: "white",    name: "White",          c: "#fbf8f1", e: "#c9bfae" },
+  { key: "red",      name: "Red",            c: "#d23a46", e: "#9a2230" },
+  { key: "lavender", name: "Lavender",       c: "#bba5e6", e: "#8a72c0" },
+  { key: "sky",      name: "Sky blue",       c: "#8fc8ee", e: "#5a9ccc" },
+  { key: "mint",     name: "Mint",           c: "#a3dfc3", e: "#64ae8c" },
+  { key: "sunny",    name: "Sunny yellow",   c: "#f6d667", e: "#cfa93a" },
+  { key: "none",     name: "No ribbon",      c: "transparent", e: "transparent" }
+];
+const HATS = {
+  none:   { name: "Nothing", svg: "" },
+  yuzu:   { name: "A yuzu", svg:
+    `<g transform="translate(-4,-112)"><circle r="24" fill="url(#gYuzu)" stroke="#d99a1e" stroke-width="2"/>
+      <circle cx="-8" cy="-8" r="5" fill="#fff6c0" opacity=".8"/><path d="M2 -24 q2 -6 0 -9" stroke="#6b8a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M2 -30 c10 -10 24 -6 26 2 c-10 4 -20 4 -26 -2z" fill="#79b04a"/></g>` },
+  flower: { name: "Pink flower", svg:
+    `<g transform="translate(-58,-92) rotate(-12)">
+      ${[0,72,144,216,288].map(a => `<ellipse cx="0" cy="-15" rx="10" ry="15" fill="#f6a9c0" stroke="#e080a0" stroke-width="1.5" transform="rotate(${a})"/>`).join("")}
+      <circle r="8" fill="#fbd75a"/><circle cx="-2" cy="-2" r="2.5" fill="#fff3b0"/></g>` },
+  daisy:  { name: "Daisy", svg:
+    `<g transform="translate(-60,-90)">
+      ${Array.from({length:12},(_,i)=>`<ellipse cx="0" cy="-13" rx="4.5" ry="12" fill="#fff" stroke="#e5e0d4" stroke-width="1" transform="rotate(${i*30})"/>`).join("")}
+      <circle r="7" fill="#f3c33e"/></g>` },
+  crown:  { name: "Flower crown", svg:
+    `<g><path d="M-78 -70 C-50 -98 50 -98 78 -70" stroke="#7fb35a" stroke-width="4" fill="none"/>
+      ${[[-70,-74,"#f6a9c0"],[-46,-90,"#fff"],[-20,-97,"#cdb8f0"],[8,-98,"#f6a9c0"],[34,-93,"#fff"],[58,-82,"#cdb8f0"]].map(([x,y,c])=>
+        `<g transform="translate(${x},${y})">${[0,72,144,216,288].map(a=>`<circle cx="0" cy="-6" r="6" fill="${c}" stroke="rgba(0,0,0,.08)" transform="rotate(${a})"/>`).join("")}<circle r="4" fill="#fbd75a"/></g>`).join("")}
+      <path d="M-34 -96 l-6 -8 M22 -100 l4 -9" stroke="#7fb35a" stroke-width="3" stroke-linecap="round"/></g>` },
+  straw:  { name: "Straw hat", svg:
+    `<g transform="translate(0,-86) rotate(-6)"><ellipse cx="0" cy="0" rx="92" ry="20" fill="#ecc97f" stroke="#c99f52" stroke-width="2"/>
+      <path d="M-46 -2 C-46 -48 46 -48 46 -2Z" fill="#f2d28c" stroke="#c99f52" stroke-width="2"/>
+      <path d="M-46 -8 C-20 0 20 0 46 -8 L46 -20 C20 -12 -20 -12 -46 -20Z" fill="#f4a9bb"/>
+      <g transform="translate(40,-14)">${[0,72,144,216,288].map(a=>`<circle cx="0" cy="-6" r="6" fill="#fff" transform="rotate(${a})"/>`).join("")}<circle r="4" fill="#fbd75a"/></g>
+      <path d="M-70 4 C-30 12 30 12 70 4" stroke="#d6b06a" stroke-width="2" fill="none"/></g>` },
+  beanie: { name: "Winter beanie", svg:
+    `<g transform="translate(0,-74)"><path d="M-70 4 C-74 -72 74 -72 70 4Z" fill="#e45b6c"/>
+      <path d="M-40 -48 v40 M-14 -60 v52 M14 -60 v52 M40 -48 v40" stroke="#c94455" stroke-width="5" opacity=".7"/>
+      <rect x="-76" y="-8" width="152" height="24" rx="12" fill="#fbf1e2"/>
+      <path d="M-62 -2 v14 M-40 -2 v14 M-18 -2 v14 M4 -2 v14 M26 -2 v14 M48 -2 v14" stroke="#e6d6bf" stroke-width="4"/>
+      <circle cx="0" cy="-66" r="17" fill="#fbf1e2"/></g>` },
+  santa:  { name: "Holiday hat", svg:
+    `<g transform="translate(0,-78) scale(-1,1)"><path d="M-66 6 C-50 -60 30 -80 76 -40 C88 -28 96 -10 96 10 C80 -14 50 -30 40 -24 C56 -10 62 2 66 6Z" fill="#d23a46"/>
+      <circle cx="98" cy="14" r="15" fill="#fff"/><rect x="-74" y="-6" width="148" height="24" rx="12" fill="#fff"/></g>` },
+  party:  { name: "Party hat", svg:
+    `<g transform="translate(6,-92) rotate(10)"><path d="M-30 6 L0 -76 L30 6Z" fill="#9fd6f0" stroke="#6aaed0" stroke-width="2"/>
+      <circle cx="-8" cy="-20" r="5" fill="#f6a9c0"/><circle cx="10" cy="-6" r="5" fill="#fbd75a"/><circle cx="2" cy="-44" r="4.5" fill="#fff"/><circle cx="-14" cy="0" r="4" fill="#cdb8f0"/>
+      <circle cx="0" cy="-78" r="9" fill="#f4a9bb"/><path d="M-32 6 C-10 12 10 12 32 6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>` },
+  tophat: { name: "Little top hat", svg:
+    `<g transform="translate(-6,-90) rotate(-8)"><ellipse cx="0" cy="0" rx="50" ry="11" fill="#2e2a33"/>
+      <path d="M-32 -2 L-30 -66 C-10 -72 10 -72 30 -66 L32 -2Z" fill="#3a3540"/>
+      <path d="M-31 -14 L31 -14 L31 -26 L-31 -26Z" fill="var(--hatband,#f4a9bb)"/>
+      <path d="M-20 -60 L-18 -10" stroke="#56505e" stroke-width="5" opacity=".6"/></g>` },
+  tiara:  { name: "Little crown", svg:
+    `<g transform="translate(0,-90)"><path d="M-40 6 L-44 -34 L-22 -14 L0 -44 L22 -14 L44 -34 L40 6Z" fill="#f3cf5a" stroke="#c99f2a" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="0" cy="-12" r="6" fill="#f4a9bb"/><circle cx="-26" cy="-6" r="4" fill="#9fd6f0"/><circle cx="26" cy="-6" r="4" fill="#9fd6f0"/>
+      <circle cx="-44" cy="-36" r="4" fill="#f3cf5a"/><circle cx="0" cy="-46" r="4" fill="#f3cf5a"/><circle cx="44" cy="-36" r="4" fill="#f3cf5a"/></g>` }
+};
+
+/* ---------------- food ---------------- */
+const FOODS = [
+  { key: "grass",  name: "Fresh grass",   fill: 22, say: "He munches the grass, slow and happy." },
+  { key: "melon",  name: "Watermelon",    fill: 20, say: "Watermelon! Juice everywhere. He looks very pleased." },
+  { key: "carrot", name: "Carrot",        fill: 18, say: "Crunch, crunch, crunch." },
+  { key: "corn",   name: "Corn",          fill: 24, say: "He nibbles the corn, row by row." },
+  { key: "sweet",  name: "Sweet potato",  fill: 26, say: "A warm bit of sweet potato. He goes all soft." },
+  { key: "apple",  name: "Apple slice",   fill: 16, say: "A crisp apple slice. His tongue does a little blep." },
+  { key: "pumpkin",name: "Pumpkin",       fill: 22, say: "Pumpkin, his autumn favourite." },
+  { key: "hay",    name: "Hay",           fill: 20, say: "Good, sensible hay. He chews thoughtfully." }
+];
+function foodSVG(key){
+  switch(key){
+    case "grass": return `<g><path d="M-18 14 L-24 -18 L-12 12Z M-8 14 L-8 -26 L0 14Z M2 14 L8 -24 L10 14Z M12 14 L24 -14 L18 14Z" fill="#79b04a"/><path d="M-20 14 H22" stroke="#c79a5a" stroke-width="5" stroke-linecap="round"/></g>`;
+    case "melon": return `<g><path d="M-26 -4 A26 26 0 0 0 26 -4Z" fill="#79b04a"/><path d="M-22 -4 A22 22 0 0 0 22 -4Z" fill="#f5f1d0"/><path d="M-19 -4 A19 19 0 0 0 19 -4Z" fill="#f06a7a"/>
+      <ellipse cx="-8" cy="4" rx="1.8" ry="3" fill="#2a1712"/><ellipse cx="0" cy="8" rx="1.8" ry="3" fill="#2a1712"/><ellipse cx="8" cy="4" rx="1.8" ry="3" fill="#2a1712"/></g>`;
+    case "carrot": return `<g transform="rotate(-30)"><path d="M-6 -18 C-8 0 -3 18 0 26 C3 18 8 0 6 -18Z" fill="#f08a2a"/><path d="M-4 -8 h4 M-2 2 h4 M-3 12 h3" stroke="#c8691a" stroke-width="1.6"/>
+      <path d="M0 -18 l-8 -12 M0 -18 l0 -15 M0 -18 l8 -12" stroke="#5f9a3a" stroke-width="3" stroke-linecap="round"/></g>`;
+    case "corn": return `<g transform="rotate(25)"><ellipse cx="0" cy="-2" rx="10" ry="22" fill="#f6cf4a"/>
+      ${[-14,-7,0,7,14].map(y=>`<path d="M-8 ${y} H8" stroke="#e0a92a" stroke-width="1.4"/>`).join("")}<path d="M0 -20 V18" stroke="#e0a92a" stroke-width="1.4"/>
+      <path d="M-12 18 C-14 4 -10 -10 -2 -18 C-8 0 -6 12 0 22Z M12 18 C14 4 10 -10 2 -18 C8 0 6 12 0 22Z" fill="#8cc061"/></g>`;
+    case "sweet": return `<g><path d="M-26 0 C-24 -14 -6 -16 8 -12 C22 -8 28 2 22 10 C14 18 -10 16 -20 10 C-26 7 -27 4 -26 0Z" fill="#b85a4a"/>
+      <path d="M8 -12 C22 -8 28 2 22 10 C16 6 12 -2 8 -12Z" fill="#f2a24a"/></g>`;
+    case "apple": return `<g><path d="M-22 8 C-22 -14 22 -14 22 8 Z" fill="#fbf2cf"/><path d="M-22 8 C-22 -14 22 -14 22 8" stroke="#d6423e" stroke-width="5" fill="none"/>
+      <ellipse cx="-5" cy="0" rx="2" ry="3.5" fill="#5a3416"/><ellipse cx="5" cy="0" rx="2" ry="3.5" fill="#5a3416"/></g>`;
+    case "pumpkin": return `<g><ellipse cx="-9" cy="2" rx="11" ry="15" fill="#e88a2a"/><ellipse cx="9" cy="2" rx="11" ry="15" fill="#e88a2a"/><ellipse cx="0" cy="2" rx="10" ry="16" fill="#f29a3a"/>
+      <path d="M0 -13 q2 -8 6 -10" stroke="#6b8a3a" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+    case "hay": return `<g><path d="M-24 10 C-20 -8 20 -8 24 10Z" fill="#e3c06a"/>
+      <path d="M-18 6 L-10 -10 M-8 8 L-2 -12 M4 8 L6 -12 M14 6 L12 -10 M-20 0 L20 2" stroke="#c9a24a" stroke-width="2" stroke-linecap="round"/></g>`;
+  }
+  return "";
+}
+function iconSVG(inner, size){ return `<svg width="${size}" height="${size}" viewBox="-30 -30 60 60" aria-hidden="true">${inner}</svg>`; }
+function todaysTreat(){
+  const d = new Date(); const n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5);
+  return FOODS[((n % FOODS.length) + FOODS.length) % FOODS.length].key;
+}
+
+/* ---------------- state ---------------- */
+function freshState(){
+  const now = Date.now();
+  return { v: 1, createdAt: now, lastTick: now, fullness: 70, cuddles: 60,
+    poops: [], pending: [], ribbon: "pink", hat: "none", bathing: false,
+    stats: { meals: 0, pets: 0, scooped: 0, baths: 0, foods: {} }, seenHint: false };
+}
+function num(v, lo, hi, dflt){ v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt; }
+function sanitize(o){
+  if(!o || typeof o !== "object") return null;
+  if(!("fullness" in o) || !("stats" in o)) return null;
+  const now = Date.now(), f = freshState();
+  const s = {
+    v: 1,
+    createdAt: num(o.createdAt, 0, now, now),
+    lastTick: num(o.lastTick, 0, now, now),
+    fullness: num(o.fullness, 0, 100, f.fullness),
+    cuddles: num(o.cuddles, 0, 100, f.cuddles),
+    poops: Array.isArray(o.poops) ? o.poops.slice(0, MAX_POOPS).map(p => ({
+      id: String(p && p.id || Math.random()).slice(0, 40), x: num(p && p.x, 40, 960, 300), y: num(p && p.y, 540, 625, 575),
+      at: num(p && p.at, 0, now, now), r: num(p && p.r, -30, 30, 0) })) : [],
+    pending: Array.isArray(o.pending) ? o.pending.slice(0, 20).map(t => num(t, 0, now + 6 * HOUR, now)) : [],
+    ribbon: RIBBONS.some(r => r.key === o.ribbon) ? o.ribbon : "pink",
+    hat: Object.prototype.hasOwnProperty.call(HATS, o.hat) ? o.hat : "none",
+    bathing: !!o.bathing,
+    stats: { meals: 0, pets: 0, scooped: 0, baths: 0, foods: {} },
+    seenHint: !!o.seenHint
+  };
+  const st = o.stats || {};
+  ["meals","pets","scooped","baths"].forEach(k => s.stats[k] = Math.floor(num(st[k], 0, 1e9, 0)));
+  if(st.foods && typeof st.foods === "object") FOODS.forEach(fd => { if(st.foods[fd.key]) s.stats.foods[fd.key] = Math.floor(num(st.foods[fd.key], 0, 1e9, 0)); });
+  return s;
+}
+const MAX_POOPS = 8;
+let storageOK = true;
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const s = sanitize(JSON.parse(raw)); if(s) return s; }
+  }catch(e){ storageOK = false; }
+  return freshState();
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); storageOK = true; }
+  catch(e){ storageOK = false; }
+}
+let state = load();
+
+/* ---------------- time passing ----------------
+   Tummy empties over about 11 hours, cuddles fade over about 16.
+   Both stop at zero and nothing else happens: he just waits, peckish
+   and hopeful. Poops come 15 to 45 minutes after a meal, 8 at most. */
+const TUMMY_PER_HOUR = 9, CUDDLE_PER_HOUR = 6;
+function passTime(now){
+  now = now || Date.now();
+  const hrs = Math.max(0, (now - state.lastTick) / HOUR);
+  state.fullness = clamp(state.fullness - hrs * TUMMY_PER_HOUR, 0, 100);
+  state.cuddles = clamp(state.cuddles - hrs * CUDDLE_PER_HOUR + (state.bathing ? hrs * 30 : 0), 0, 100);
+  state.lastTick = now;
+  const due = state.pending.filter(t => t <= now).sort((a, b) => a - b);
+  state.pending = state.pending.filter(t => t > now);
+  let added = 0;
+  due.forEach(t => { if(state.poops.length < MAX_POOPS){ state.poops.push(newPoop(t)); added++; } });
+  return added;
+}
+function newPoop(at){
+  // somewhere on the grass in front of him, never in the spring
+  let x, y, tries = 0;
+  do{ x = rand(170, 640); y = rand(552, 598); tries++; }
+  while(tries < 20 && state.poops.some(p => Math.abs(p.x - x) < 46 && Math.abs(p.y - y) < 30));
+  return { id: "p" + at.toString(36) + Math.floor(Math.random() * 1e4), x: Math.round(x), y: Math.round(y), at, r: Math.round(rand(-25, 25)) };
+}
+
+/* ---------------- drawing ---------------- */
+const HOME = { x: 330, y: 410 }, BATH = { x: 885, y: 440, s: .7 };
+function place(){
+  const mm = $("#mm"), flip = $("#mmFlip"), wrap = $("#mmWrap"), rip = $("#ripple");
+  if(state.bathing){
+    mm.style.transform = `translate(${BATH.x}px, ${BATH.y}px) scale(${BATH.s})`;
+    flip.setAttribute("transform", "scale(-1,1)");
+    wrap.setAttribute("clip-path", "url(#clipBath)");
+    rip.setAttribute("transform", `translate(${BATH.x - 70}, 486)`);
+  } else {
+    mm.style.transform = `translate(${HOME.x}px, ${HOME.y}px) scale(1)`;
+    flip.setAttribute("transform", "");
+    wrap.removeAttribute("clip-path");
+  }
+  document.body.classList.toggle("bathing", state.bathing);
+  $("#btn-bath").setAttribute("aria-pressed", String(state.bathing));
+  $("#btn-bath").textContent = state.bathing ? "Out of the bath" : "Warm bath";
+}
+function dress(){
+  const r = RIBBONS.find(r => r.key === state.ribbon) || RIBBONS[0];
+  const mm = $("#mm");
+  mm.style.setProperty("--rib", r.c); mm.style.setProperty("--ribEdge", r.e);
+  mm.style.setProperty("--hatband", r.key === "none" ? "#f4a9bb" : r.c);
+  $("#bow").style.display = $("#ribbonBand").style.display = r.key === "none" ? "none" : "";
+  $("#hatSlot").innerHTML = (HATS[state.hat] || HATS.none).svg;
+}
+function drawPoops(){
+  const g = $("#poops");
+  const have = new Set(state.poops.map(p => p.id));
+  [...g.children].forEach(c => { if(!have.has(c.dataset.id) && !c.classList.contains("gone")) c.remove(); });
+  state.poops.forEach(p => {
+    if(g.querySelector(`[data-id="${p.id}"]`)) return;
+    const pg = sv("g", { class: "poop", tabindex: "0", role: "button", "aria-label": "Scoop up a little poop", transform: `translate(${p.x},${p.y})` });
+    pg.dataset.id = p.id;
+    pg.innerHTML = `<circle r="26" fill="#000" fill-opacity="0"/><g class="pile" transform="rotate(${p.r}) scale(1.25)">
+      <ellipse cx="0" cy="10" rx="20" ry="4" fill="#3b5a2a" opacity=".22"/>
+      <ellipse cx="-9" cy="4" rx="8" ry="5.2" fill="#5b3a1e" transform="rotate(-18 -9 4)"/>
+      <ellipse cx="8" cy="5" rx="8" ry="5.2" fill="#674221" transform="rotate(14 8 5)"/>
+      <ellipse cx="0" cy="-3" rx="8" ry="5.2" fill="#714a26" transform="rotate(-6 0 -3)"/>
+      <ellipse cx="-2" cy="-5" rx="3" ry="1.4" fill="#b08458" opacity=".7"/><ellipse cx="-11" cy="2" rx="2.4" ry="1.2" fill="#b08458" opacity=".6"/></g>`;
+    pg.addEventListener("click", e => { e.stopPropagation(); scoop(p.id); });
+    pg.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); scoop(p.id); } });
+    g.appendChild(pg);
+  });
+}
+function setBar(id, v){ $(id + " i").style.width = Math.round(clamp(v, 0, 100)) + "%"; }
+function timeOfDay(){
+  const h = new Date().getHours();
+  return (h >= 20 || h < 6) ? "night" : (h >= 17 ? "eve" : "day");
+}
+let lastAction = 0;
+function moodText(){
+  const tod = timeOfDay(), n = state.poops.length;
+  const busy = Date.now() - lastAction < 25000;
+  if(state.bathing) return state.cuddles > 85 ? "Up to his chin in the warm spring. Pure capybara bliss." : "Soaking in the warm spring, eyes closed, yuzus bobbing by.";
+  if(tod === "night" && !busy) return state.fullness < 25 ? "Asleep, dreaming about a midnight snack." : "Fast asleep, dreaming about tall grass.";
+  if(state.fullness < 20) return "A little peckish. He keeps sniffing toward the grass basket.";
+  if(n >= 4) return "He'd love his spot tidied up, whenever you get a moment.";
+  if(state.cuddles < 25) return "He'd love a little pat.";
+  if(state.fullness < 40) return "He could go for a snack.";
+  if(n >= 1 && Math.random() < .5) return "He left a little something on the grass.";
+  if(state.cuddles > 85 && state.fullness > 70) return "Full, cuddled and completely melted.";
+  if(state.cuddles > 70) return "Feeling very loved.";
+  return ["Calm and content.", "Sitting quietly, the way capybaras do.", "Watching the clouds go by.", "Perfectly at peace."][Math.floor(Date.now() / 60000) % 4];
+}
+function render(){
+  const tod = timeOfDay();
+  document.body.classList.remove("day", "eve", "night"); document.body.classList.add(tod);
+  document.body.classList.toggle("sleepy", tod === "night" && !state.bathing && Date.now() - lastAction > 25000);
+  setBar("#mTummy", state.fullness); setBar("#mCuddle", state.cuddles); setBar("#mTidy", 100 - state.poops.length * (100 / MAX_POOPS));
+  $("#mood").textContent = moodText();
+  drawPoops();
+}
+
+/* ---------------- little effects ---------------- */
+function svgPoint(cx, cy){
+  const svg = $("#scene"), m = svg.getScreenCTM && svg.getScreenCTM();
+  if(!m) return { x: 500, y: 320 };
+  const p = svg.createSVGPoint(); p.x = cx; p.y = cy; const q = p.matrixTransform(m.inverse()); return { x: q.x, y: q.y };
+}
+function floatIcon(sym, x, y, color, size, cls){
+  const g = sv("g", { transform: `translate(${x},${y})` });
+  const u = sv("use", { href: "#" + sym, x: -size / 2, y: -size / 2, width: size, height: size, fill: color, class: cls || "float-up" });
+  u.style.setProperty("--dx", Math.round(rand(-22, 22)) + "px");
+  u.style.transformBox = "fill-box"; u.style.transformOrigin = "50% 50%";
+  g.appendChild(u); $("#fx").appendChild(g);
+  setTimeout(() => g.remove(), 1700);
+}
+function hearts(x, y, n){
+  const cols = ["#f08aa0", "#f4a9bb", "#e8668f"];
+  for(let i = 0; i < n; i++) setTimeout(() => floatIcon("heart", x + rand(-26, 26), y + rand(-10, 10), cols[i % 3], rand(18, 28)), i * 110);
+}
+function sparkles(x, y, n, color){
+  for(let i = 0; i < n; i++) setTimeout(() => floatIcon("sparkle", x + rand(-30, 30), y + rand(-24, 14), color || "#fff6c0", rand(12, 22), "spark"), i * 70);
+}
+function flash(cls, ms){ const mm = $("#mm"); mm.classList.remove(cls); void mm.getBBox; requestAnimationFrame(() => { mm.classList.add(cls); setTimeout(() => mm.classList.remove(cls), ms); }); }
+let toastT = null;
+function toast(msg, ms){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), ms || 3200); }
+function headPos(){ return state.bathing ? { x: BATH.x, y: BATH.y, s: BATH.s } : { x: HOME.x, y: HOME.y, s: 1 }; }
+function wake(){ lastAction = Date.now(); }
+
+/* ---------------- petting ---------------- */
+const PET_LINES = ["He leans into your hand.", "His ears do a happy little wiggle.", "A soft, contented squeak.",
+  "He goes completely floppy.", "He closes his eyes even more, somehow.", "That's the spot.", "He scoots a little closer."];
+let lastPet = 0, petStreak = 0, strokeFrom = null;
+function pet(cx, cy, fromStroke){
+  const now = Date.now();
+  if(now - lastPet < (fromStroke ? 260 : 120)) return;
+  lastPet = now; wake();
+  state.cuddles = clamp(state.cuddles + (fromStroke ? 3 : 5), 0, 100);
+  state.stats.pets++; petStreak++;
+  const p = cx == null ? (() => { const h = headPos(); return { x: h.x, y: h.y - 60 * h.s }; })() : svgPoint(cx, cy);
+  hearts(p.x, p.y - 10, fromStroke ? 1 : 2);
+  flash(Math.random() < .5 ? "wiggle" : "snuggle", 800);
+  if(Math.random() < .25) setTimeout(() => flash("blep", 900), 300);
+  if(petStreak % 6 === 1) toast(PET_LINES[Math.floor(Math.random() * PET_LINES.length)], 2400);
+  hideHint(); render(); save();
+}
+const hit = $("#mmHit");
+hit.addEventListener("pointerdown", e => { e.preventDefault(); strokeFrom = { x: e.clientX, y: e.clientY }; try{ hit.setPointerCapture(e.pointerId); }catch(_){} pet(e.clientX, e.clientY, false); });
+hit.addEventListener("pointermove", e => {
+  if(!strokeFrom) return;
+  if(Math.hypot(e.clientX - strokeFrom.x, e.clientY - strokeFrom.y) > 30){ strokeFrom = { x: e.clientX, y: e.clientY }; pet(e.clientX, e.clientY, true); }
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => hit.addEventListener(ev, () => { strokeFrom = null; setTimeout(() => { if(Date.now() - lastPet > 2500) petStreak = 0; }, 2600); }));
+hit.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); pet(null, null, false); } });
+
+/* ---------------- feeding ---------------- */
+let eating = false;
+function feed(key){
+  closePanel();
+  if(eating) return;
+  const fd = FOODS.find(f => f.key === key); if(!fd) return;
+  passTime(); wake();
+  if(state.fullness >= 96){ toast("He sniffs it politely, but his tummy is full. Maybe later."); flash("twitch", 500); render(); return; }
+  eating = true;
+  const h = headPos();
+  const fx = h.x + (state.bathing ? -6 : 0), fy = h.y + (state.bathing ? 34 : 120) * h.s;
+  const g = sv("g", { transform: `translate(${fx},${fy}) scale(${state.bathing ? .8 : 1})` });
+  const inner = sv("g", { class: "food" + (reduced ? "" : " in") }); inner.innerHTML = foodSVG(key); g.appendChild(inner);
+  $("#foodLayer").appendChild(g);
+  const treat = key === todaysTreat();
+  setTimeout(() => $("#mm").classList.add("chew"), 350);
+  const steps = [.7, .42, .18];
+  steps.forEach((s, i) => setTimeout(() => { inner.style.transition = "transform .25s"; inner.style.transform = `scale(${s})`; }, 900 + i * 700));
+  setTimeout(() => {
+    g.remove(); $("#mm").classList.remove("chew"); eating = false;
+    state.fullness = clamp(state.fullness + fd.fill, 0, 100);
+    state.cuddles = clamp(state.cuddles + (treat ? 10 : 3), 0, 100);
+    state.stats.meals++; state.stats.foods[key] = (state.stats.foods[key] || 0) + 1;
+    state.pending.push(Date.now() + rand(15, 45) * MIN);
+    hearts(fx, fy - 70 * h.s, treat ? 4 : 2);
+    if(treat) sparkles(fx, fy - 40 * h.s, 6, "#ffe680");
+    flash("blep", 900);
+    toast(treat ? `Today's treat! ${fd.say}` : fd.say, 3400);
+    render(); save();
+  }, 3200);
+}
+
+/* ---------------- tidying ---------------- */
+const SCOOP_LINES = ["Scooped. Good as new.", "All tidy.", "Into the compost it goes.", "Thank you, says Marshmellow (probably)."];
+function scoop(id){
+  const i = state.poops.findIndex(p => p.id === id); if(i < 0) return;
+  const p = state.poops[i]; state.poops.splice(i, 1);
+  state.stats.scooped++; wake();
+  const node = $("#poops").querySelector(`[data-id="${id}"]`);
+  if(node){ node.classList.add("gone"); setTimeout(() => node.remove(), 600); }
+  sparkles(p.x, p.y - 6, 5, "#ffffff");
+  if(!state.poops.length) toast(SCOOP_LINES[Math.floor(Math.random() * SCOOP_LINES.length)], 2200);
+  render(); save();
+}
+$("#btn-tidy").addEventListener("click", () => {
+  passTime();
+  if(!state.poops.length){ toast(state.pending.length ? "Nothing to scoop yet. Give his last meal a little while." : "His spot is already spotless."); render(); return; }
+  const ids = state.poops.map(p => p.id);
+  ids.forEach((id, k) => setTimeout(() => scoop(id), k * 140));
+  setTimeout(() => toast(ids.length === 1 ? "One little poop, scooped." : `${ids.length} little poops, all scooped.`), ids.length * 140 + 100);
+});
+
+/* ---------------- bath ---------------- */
+$("#btn-bath").addEventListener("click", () => {
+  passTime(); wake();
+  if(eating){ toast("Let him finish his snack first."); return; }
+  state.bathing = !state.bathing;
+  if(state.bathing){ state.stats.baths++; toast("He wanders over and sinks into the warm water, up to his chin."); setTimeout(() => sparkles(BATH.x - 60, 460, 6, "#e8fbff"), 1500); }
+  else toast("Out he climbs, warm and a little fluffier.");
+  place(); render(); save();
+});
+
+/* ---------------- panels ---------------- */
+let lastFocus = null;
+function openPanel(title, build){
+  lastFocus = document.activeElement;
+  const p = $("#panel"); p.innerHTML = "";
+  const x = el("button", { class: "x", type: "button", "aria-label": "Close" }, "×"); x.addEventListener("click", closePanel);
+  p.appendChild(x); p.appendChild(el("h2", {}, title));
+  build(p);
+  $("#veil").classList.add("on");
+  setTimeout(() => { const f = p.querySelector("button.pick, .sw, button:not(.x)") || x; f.focus(); }, 30);
+}
+function closePanel(){ $("#veil").classList.remove("on"); if(lastFocus && lastFocus.focus) lastFocus.focus(); }
+$("#veil").addEventListener("click", e => { if(e.target === $("#veil")) closePanel(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#veil").classList.contains("on")) closePanel(); });
+
+$("#btn-feed").addEventListener("click", () => {
+  passTime();
+  const treat = todaysTreat();
+  openPanel("What would he like?", p => {
+    p.appendChild(el("p", { class: "muted" }, state.fullness >= 96 ? "His tummy is full right now, but he'll happily look." : "Pick something and he'll munch it."));
+    const grid = el("div", { class: "grid" });
+    FOODS.forEach(fd => {
+      const b = el("button", { class: "pick", type: "button" });
+      b.innerHTML = iconSVG(foodSVG(fd.key), 46);
+      b.appendChild(el("span", {}, fd.name));
+      if(fd.key === treat) b.appendChild(el("span", { class: "tag" }, "Today's treat"));
+      b.addEventListener("click", () => feed(fd.key));
+      grid.appendChild(b);
+    });
+    p.appendChild(grid);
+  });
+});
+
+$("#btn-dress").addEventListener("click", () => {
+  openPanel("Dress up", p => {
+    p.appendChild(el("h3", {}, "Ribbon"));
+    const sw = el("div", { class: "swatches" }), lab = el("div", { class: "swl" });
+    const curR = () => (RIBBONS.find(r => r.key === state.ribbon) || RIBBONS[0]).name;
+    lab.textContent = curR();
+    RIBBONS.forEach(r => {
+      const b = el("button", { class: "sw" + (r.key === "none" ? " none" : ""), type: "button", "aria-label": r.name, title: r.name, "aria-pressed": String(r.key === state.ribbon) });
+      if(r.key !== "none") b.style.background = r.c;
+      b.addEventListener("click", () => {
+        state.ribbon = r.key; dress(); save(); wake();
+        sw.querySelectorAll(".sw").forEach(s => s.setAttribute("aria-pressed", String(s === b)));
+        lab.textContent = r.name; flash("wiggle", 800);
+        if(r.key === "pink"){ const h = headPos(); hearts(h.x + 104 * h.s * (state.bathing ? -1 : 1), h.y - 70 * h.s, 3); }
+      });
+      b.addEventListener("mouseenter", () => lab.textContent = r.name); b.addEventListener("mouseleave", () => lab.textContent = curR());
+      sw.appendChild(b);
+    });
+    p.appendChild(sw); p.appendChild(lab);
+    p.appendChild(el("h3", {}, "On his head"));
+    const grid = el("div", { class: "grid" });
+    Object.keys(HATS).forEach(k => {
+      const b = el("button", { class: "pick", type: "button", "aria-pressed": String(k === state.hat) });
+      b.innerHTML = `<svg width="54" height="46" viewBox="-110 -190 220 190" aria-hidden="true">
+        <path d="M-96 -18 C-98 -78 -58 -94 0 -94 C58 -94 98 -78 96 -18 L96 0 L-96 0Z" fill="#b06c32"/>
+        <ellipse cx="-68" cy="-80" rx="22" ry="18" fill="#a2602b"/><ellipse cx="68" cy="-80" rx="22" ry="18" fill="#a2602b"/>
+        <path d="M-96 -18 C-98 -78 -58 -94 0 -94 C58 -94 98 -78 96 -18 L96 0 L-96 0Z" fill="#b06c32"/>
+        <path d="M-64 -14 Q-47 -32 -30 -15 M30 -15 Q47 -32 64 -14" stroke="#1f2434" stroke-width="7" fill="none" stroke-linecap="round"/>
+        ${HATS[k].svg}</svg>`;
+      b.appendChild(el("span", {}, HATS[k].name));
+      b.addEventListener("click", () => {
+        state.hat = k; dress(); save(); wake();
+        grid.querySelectorAll(".pick").forEach(s => s.setAttribute("aria-pressed", String(s === b)));
+        flash("wiggle", 800); const h = headPos(); if(k !== "none") sparkles(h.x, h.y - 110 * h.s, 5, "#fff6c0");
+      });
+      grid.appendChild(b);
+    });
+    p.appendChild(grid);
+    const a = el("div", { class: "actions" }); const done = el("button", { class: "btn primary", type: "button" }, "Looks lovely");
+    done.addEventListener("click", closePanel); a.appendChild(done); p.appendChild(a);
+  });
+});
+
+$("#btn-days").addEventListener("click", () => {
+  passTime();
+  openPanel("Our days with Marshmellow", p => {
+    const since = new Date(state.createdAt);
+    const days = Math.floor((Date.now() - state.createdAt) / 864e5) + 1;
+    p.appendChild(el("p", {}, `Together since ${since.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}. That's day ${days}.`));
+    const st = el("div", { class: "stats" });
+    const fav = Object.entries(state.stats.foods).sort((a, b) => b[1] - a[1])[0];
+    const favName = fav ? (FOODS.find(f => f.key === fav[0]) || {}).name : null;
+    [["Meals", state.stats.meals], ["Pats and strokes", state.stats.pets], ["Poops scooped", state.stats.scooped],
+     ["Warm baths", state.stats.baths], ["Eaten most", favName || "nothing yet"]].forEach(([k, v]) => { st.appendChild(el("b", {}, k)); st.appendChild(el("span", {}, String(v))); });
+    p.appendChild(st);
+    p.appendChild(el("p", { class: "muted" }, "The promise: feed him, pet him, and clean up his poops."));
+  });
+});
+
+function openHelp(){
+  openPanel("How it works", p => {
+    [ "Click or stroke Marshmellow to pet him. Hearts mean it's working.",
+      "Feed opens his snack basket. Each day one food is today's treat, and he loves it a little extra.",
+      "A while after he eats, a little poop may turn up on the grass. Click one to scoop it, or use Tidy up for all of them.",
+      "Warm bath walks him over to the hot spring with the yuzus. Click it again when he's had enough.",
+      "Dress up has ribbons (pink first) and things for his head.",
+      "Time keeps going while the page is closed. His tummy and cuddles slowly run down, but nothing bad ever happens to him. He just waits, a bit peckish, until someone comes back.",
+      "At night (8pm to 6am on this computer) he sleeps. You can still feed and pet him.",
+      "Everything is kept in this browser. Save to file makes a small backup; Load from file brings it back, on this computer or another one."
+    ].forEach(t => p.appendChild(el("p", {}, t)));
+    if(!storageOK) p.appendChild(el("p", { class: "muted" }, "This browser isn't letting the page keep its saves, so use Save to file before you close it."));
+  });
+}
+$("#btn-help").addEventListener("click", openHelp);
+
+/* ---------------- save and load files ---------------- */
+$("#btn-export").addEventListener("click", () => {
+  passTime(); save();
+  const blob = new Blob([JSON.stringify(state, null, 1)], { type: "application/json" });
+  const d = new Date(), pad = n => String(n).padStart(2, "0");
+  const a = el("a", { href: URL.createObjectURL(blob), download: `marshmellow-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json` });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Saved a backup file.");
+});
+$("#btn-import").addEventListener("click", () => $("#import-file").click());
+$("#import-file").addEventListener("change", e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let s = null;
+    try{ s = sanitize(JSON.parse(rd.result)); }catch(err){ s = null; }
+    if(!s){ toast("That file doesn't look like a Marshmellow save."); return; }
+    state = s; $("#poops").innerHTML = ""; passTime();
+    dress(); place(); render(); save();
+    toast("Marshmellow is back, just as he was saved.");
+  };
+  rd.readAsText(f);
+});
+
+/* ---------------- hint, stars, clock ---------------- */
+function hideHint(){ if(!state.seenHint){ state.seenHint = true; } $("#hint").classList.add("off"); }
+if(state.seenHint) $("#hint").classList.add("off");
+(function stars(){
+  const g = $("#stars");
+  for(let i = 0; i < 110; i++){ const c = sv("circle", { cx: rand(-600, 1600).toFixed(1), cy: rand(-300, 250).toFixed(1), r: rand(.8, 2.2).toFixed(1), class: "twinkle" }); g.appendChild(c); }
+})();
+function idle(){
+  if(!reduced && !document.hidden && Math.random() < .5) flash(Math.random() < .7 ? "twitch" : "blep", 900);
+}
+
+const awayHrs = (Date.now() - state.lastTick) / HOUR;
+const added = passTime();
+dress(); place(); render(); save();
+// keep the very first placement from sliding in across the meadow
+$("#mm").style.transition = "none"; requestAnimationFrame(() => requestAnimationFrame(() => { $("#mm").style.transition = ""; }));
+if(awayHrs > 1){
+  const bits = [];
+  if(added) bits.push(added === 1 ? "left one little poop" : `left ${added} little poops`);
+  if(state.fullness < 30) bits.push("is a little peckish");
+  setTimeout(() => toast(bits.length ? `Welcome back. While you were away he ${bits.join(" and ")}.` : "Welcome back. He's been dozing peacefully."), 600);
+}
+setInterval(() => { passTime(); render(); save(); }, 15000);
+setInterval(idle, 9000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden){ passTime(); render(); save(); } });
+window.addEventListener("pagehide", () => { passTime(); save(); });
+</script>
+</body>
+</html>
