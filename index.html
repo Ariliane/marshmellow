@@ -596,6 +596,7 @@ function moodText(){
   if(state.cuddles < 25) return "He'd love a little pat.";
   if(state.fullness < 40) return "He could go for a snack.";
   if(n >= 1 && Math.random() < .5) return "He left a little something on the grass.";
+  if(n === 0 && state.fullness >= 50 && state.cuddles >= 40) return "Unbothered.";
   if(state.cuddles > 85 && state.fullness > 70) return "Full, cuddled and completely melted.";
   if(state.cuddles > 70) return "Feeling very loved.";
   return ["Calm and content.", "Sitting quietly, the way capybaras do.", "Watching the clouds go by.", "Perfectly at peace."][Math.floor(Date.now() / 60000) % 4];
