@@ -116,6 +116,9 @@
   .btn.small{font-size:13px;padding:5px 10px;border-radius:10px}
   .btn[aria-pressed="true"]{background:#fde4ea;border-color:var(--pinkdeep)}
   .btn svg{flex:none}
+  #visit{display:none;position:fixed;left:8px;bottom:8px;max-width:min(94vw,560px);padding:6px 9px;border-radius:9px;
+    background:rgba(255,252,246,.88);color:#4a2c18;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;z-index:5}
+  body.visit #visit{display:block}
   #side{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 
   #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;border-radius:14px;max-width:min(90vw,520px);
@@ -344,6 +347,7 @@
 
 <div id="hint">Click or stroke him to pet him</div>
 <div id="toast" role="status"></div>
+<div id="visit"><div id="visitNote"></div><div>Save code: <span id="visitCode"></span></div></div>
 <div id="veil"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 
 <script>
@@ -354,6 +358,8 @@
    a pat now and then, and leaves the odd little poop to scoop.
    ============================================================ */
 const STORE_KEY = "marshmellow.v1";
+// Daily visit mode: only when the address ends in #visit (see the bottom of this script).
+const VISIT = /^#visit\b/.test(location.hash);
 const NS = "http://www.w3.org/2000/svg";
 const $ = s => document.querySelector(s);
 function el(tag, attrs, text){ const e = document.createElement(tag); for(const k in (attrs||{})) e.setAttribute(k, attrs[k]); if(text != null) e.textContent = text; return e; }
@@ -507,6 +513,7 @@ function load(){
 function save(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); storageOK = true; }
   catch(e){ storageOK = false; }
+  if(VISIT) showVisit();
 }
 let state = load();
 
@@ -867,6 +874,58 @@ if(state.seenHint) $("#hint").classList.add("off");
 })();
 function idle(){
   if(!reduced && !document.hidden && Math.random() < .5) flash(Math.random() < .7 ? "twitch" : "blep", 900);
+}
+
+/* ---------------- daily visit mode ----------------
+   For a visit from a fresh browser, like Claude's daily care run.
+   Opening the page as .../#visit shows a small save code in the corner,
+   kept up to date after every pat, meal and scoop. Opening it as
+   .../#visit=CODE loads that code first. A code carries a check at the
+   end (k=), so a mistyped code is refused and nothing is changed.
+   Without #visit in the address, none of this shows or runs. */
+let visitMsg = "";
+function fnv(s){ let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0").slice(0, 6); }
+function toCode(){
+  const s = state, st = s.stats;
+  const foods = Object.entries(st.foods).filter(([, n]) => n > 0).map(([k, n]) => k + ":" + n).join(",");
+  const pend = s.pending.map(t => Math.max(0, Math.round((t - s.lastTick) / MIN))).join(",");
+  const body = ["c=" + s.createdAt, "t=" + Math.round(s.lastTick), "f=" + Math.round(s.fullness), "h=" + Math.round(s.cuddles),
+    "r=" + s.ribbon, "a=" + s.hat, "w=" + (s.bathing ? 1 : 0), "m=" + st.meals, "p=" + st.pets, "s=" + st.scooped, "b=" + st.baths,
+    "fd=" + foods, "pp=" + s.poops.length, "pe=" + pend].join(";");
+  return body + ";k=" + fnv(body);
+}
+function fromCode(code){
+  code = String(code || "").trim();
+  const i = code.lastIndexOf(";k=");
+  if(i < 0) return null;
+  const body = code.slice(0, i);
+  if(fnv(body) !== code.slice(i + 3)) return null;
+  const kv = {};
+  body.split(";").forEach(part => { const j = part.indexOf("="); if(j > 0) kv[part.slice(0, j)] = part.slice(j + 1); });
+  const t = Number(kv.t), foods = {};
+  (kv.fd || "").split(",").forEach(x => { const [a, b] = x.split(":"); if(a) foods[a] = Number(b); });
+  const s = sanitize({ createdAt: Number(kv.c), lastTick: t, fullness: Number(kv.f), cuddles: Number(kv.h),
+    ribbon: kv.r, hat: kv.a, bathing: kv.w === "1", poops: [],
+    pending: (kv.pe || "").split(",").filter(Boolean).map(m => t + Number(m) * MIN),
+    stats: { meals: Number(kv.m), pets: Number(kv.p), scooped: Number(kv.s), baths: Number(kv.b), foods }, seenHint: true });
+  if(!s) return null;
+  return { s, poops: Math.min(MAX_POOPS, Math.max(0, Math.floor(Number(kv.pp) || 0))) };
+}
+function showVisit(){ $("#visitNote").textContent = visitMsg; $("#visitCode").textContent = toCode(); }
+if(VISIT){
+  document.body.classList.add("visit");
+  const m = location.hash.match(/^#visit=(.+)$/);
+  if(m){
+    let raw = m[1]; try{ raw = decodeURIComponent(raw); }catch(e){}
+    const got = fromCode(raw);
+    if(got){
+      state = got.s; $("#poops").innerHTML = "";
+      for(let i = 0; i < got.poops; i++) state.poops.push(newPoop(state.lastTick));
+      $("#hint").classList.add("off");
+      visitMsg = "Loaded the save code.";
+    } else visitMsg = "That save code didn't check out, so nothing was loaded.";
+    history.replaceState(null, "", location.pathname + location.search + "#visit");
+  } else visitMsg = "No save code given, so this is the save already in this browser.";
 }
 
 const awayHrs = (Date.now() - state.lastTick) / HOUR;
