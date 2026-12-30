@@ -202,6 +202,32 @@
     #card{min-width:0;max-width:210px;padding:8px 10px} #card h1{font-size:18px} #mood{font-size:13px}
     .btn{font-size:13.5px;padding:7px 10px} #hint{bottom:110px}
   }
+  /* Phones and narrow windows: the panels sit above and below the meadow
+     instead of floating over it, so nothing ever covers him. */
+  @media (orientation:portrait) and (max-width:900px){
+    html,body{height:100%;height:100dvh}
+    body{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
+    #scene{grid-column:1 / 3;grid-row:2;width:100%;height:100%;min-height:0}
+    #card{position:relative;left:auto;top:auto;grid-column:1;grid-row:1;margin:10px 0 0 10px;max-width:none;min-width:0;align-self:start;z-index:2}
+    #mood{min-height:0}
+    #side{position:relative;right:auto;top:auto;grid-column:2;grid-row:1;margin:10px 10px 0 8px;z-index:2}
+    #toolbar{position:relative;left:auto;bottom:auto;transform:none;grid-column:1 / 3;grid-row:3;margin:6px auto 12px;max-width:calc(100vw - 16px);z-index:2;gap:6px}
+    #hint{bottom:auto;top:44%}
+    #visit{bottom:auto;top:40%}
+  }
+  /* Phones on their side: the panels go in a column to his right. */
+  @media (orientation:landscape) and (max-height:600px){
+    html,body{height:100%;height:100dvh}
+    body{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,30vw);grid-template-rows:auto auto minmax(0,1fr);overflow-y:auto}
+    #scene{grid-column:1;grid-row:1 / 4;width:100%;height:100%;min-height:0}
+    #card{position:relative;left:auto;top:auto;grid-column:2;grid-row:1;margin:8px 8px 0 4px;max-width:none;min-width:0;padding:6px 10px 8px;z-index:2}
+    #card h1{font-size:17px} #mood{font-size:12.5px;min-height:0;margin:3px 0 4px} .meter{margin:2px 0}
+    #toolbar{position:relative;left:auto;bottom:auto;transform:none;grid-column:2;grid-row:2;margin:6px 8px 0 4px;justify-content:flex-start;max-width:none;gap:5px;z-index:2}
+    #toolbar .btn{font-size:13px;padding:6px 9px}
+    #side{position:relative;right:auto;top:auto;grid-column:2;grid-row:3;flex-direction:row;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;margin:6px 8px 8px 4px;gap:5px;z-index:2}
+    #hint{bottom:auto;top:12px;left:35%}
+    #visit{bottom:8px}
+  }
 </style>
 </head>
 <body>
